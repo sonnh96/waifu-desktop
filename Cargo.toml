@@ -1,0 +1,48 @@
+[package]
+name = "waifu-desktop"
+version = "0.1.0"
+edition = "2024"
+description = "Bạn đồng hành anime AI chạy trực tiếp trên desktop (Rust thuần, không WebView)"
+license = "MIT"
+
+[dependencies]
+eframe = { version = "0.38", default-features = false, features = [
+    "wgpu",
+    "default_fonts",
+    "system_fonts",
+    "clipboard",
+    "persistence",
+    "wayland",
+    "x11",
+] }
+resvg = { version = "0.50", default-features = false }  # chỉ cần vẽ hình vector, bỏ phần chữ/ảnh nhúng
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+toml = "0.9"
+ureq = "3"
+fastrand = "2"
+dirs = "6"
+log = "0.4"
+env_logger = { version = "0.11", default-features = false }
+libwebp-sys = "0.14.5"
+
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2 = "0.6"
+objc2-app-kit = { version = "0.3", features = ["NSApplication", "NSWindow", "NSView", "NSResponder", "NSRunningApplication", "NSGraphics", "NSEvent", "NSScreen"] }
+objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSArray", "NSGeometry"] }
+raw-window-handle = "0.6"
+
+# Windows: vị trí chuột trên màn hình khi cửa sổ đang cho click xuyên qua
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_UI_WindowsAndMessaging"] }
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+strip = true
+panic = "abort"
+
+# Build nhanh hơn khi dev nhưng vẫn mượt (tối ưu các crate phụ thuộc)
+[profile.dev.package."*"]
+opt-level = 2

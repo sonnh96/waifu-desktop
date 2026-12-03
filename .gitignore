@@ -1,0 +1,9 @@
+target/
+*.png
+!assets/**/*.png
+# Nhân vật video (~100+ MB mỗi nhân vật), không đưa vào git
+assets/characters/*_video/
+
+# macOS và log gỡ lỗi bộ gõ (có thể chứa chữ đã gõ)
+.DS_Store
+ime.log

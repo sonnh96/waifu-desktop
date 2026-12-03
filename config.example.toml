@@ -1,0 +1,48 @@
+# ===== Waifu Desktop — cấu hình =====
+# Sửa xong thì khởi động lại app (chuột phải vào nhân vật → Thoát, rồi mở lại).
+
+language = "vi"       # ngôn ngữ / language / 言語: "vi" tiếng Việt, "en" English, "ja" 日本語 (đổi được ở menu chuột phải)
+character = "uma"     # thư mục nhân vật trong characters/: "uma", "miu" (SVG) hoặc "nami_video" (video)
+scale = 0.55          # kích thước avatar (0.2 – 2.0)
+fps_idle = 30         # khung hình/giây khi đứng yên — thấp = nhẹ máy hơn
+fps_active = 60       # khi đang nói / bị chọc / kéo thả
+always_on_top = true
+hide_dock_icon = false   # macOS: true = ẩn icon ở Dock
+all_spaces = true        # macOS: hiện trên mọi Space, kể cả trên app toàn màn hình
+bubble_seconds = 6.0     # bong bóng chat tự ẩn sau ngần này giây
+speak_cps = 28.0         # tốc độ chữ chạy / nhép miệng (ký tự mỗi giây)
+
+[llm]
+# --- Claude (Anthropic) — mặc định ---
+provider = "anthropic"
+base_url = "https://api.anthropic.com/v1"
+model = "claude-haiku-5-5"
+api_key_env = "ANTHROPIC_API_KEY"   # đọc key từ biến môi trường này
+api_key = ""                        # hoặc dán key thẳng vào đây
+max_tokens = 400
+temperature = 0.8
+history_limit = 20
+
+# --- OpenAI ---
+# provider = "openai"
+# base_url = "https://api.openai.com/v1"
+# model = "gpt-4o-mini"
+# api_key_env = "OPENAI_API_KEY"
+
+# --- Chạy hoàn toàn trên máy bằng Ollama (không cần key, không tốn phí) ---
+# provider = "openai"
+# base_url = "http://localhost:11434/v1"
+# model = "qwen2.5:7b"
+# api_key_env = ""
+
+# --- Google Gemini (API dạng OpenAI) ---
+# provider = "openai"
+# base_url = "https://generativelanguage.googleapis.com/v1beta/openai"
+# model = "gemini-3.5-flash-lite"
+# api_key_env = "GEMINI_API_KEY"
+
+# --- OpenRouter ---
+# provider = "openai"
+# base_url = "https://openrouter.ai/api/v1"
+# model = "ten-model-tren-openrouter"   # xem danh sách trên openrouter.ai/models
+# api_key_env = "OPENROUTER_API_KEY"

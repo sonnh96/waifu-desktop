@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 768" width="512" height="768">
+  <defs>
+    <linearGradient id="hood" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#a9e0cc"/>
+      <stop offset="1" stop-color="#86c9b2"/>
+    </linearGradient>
+  </defs>
+  <g stroke="#4a3d4a" stroke-opacity="0.45" stroke-width="2" stroke-linejoin="round">
+    <!-- legs -->
+    <rect x="213" y="626" width="30" height="86" rx="13" fill="#ffe6d8"/>
+    <rect x="269" y="626" width="30" height="86" rx="13" fill="#ffe6d8"/>
+    <rect x="210" y="684" width="36" height="34" rx="9" fill="#ffffff"/>
+    <rect x="266" y="684" width="36" height="34" rx="9" fill="#ffffff"/>
+    <path d="M200 732 C200 712 252 712 254 732 C254 744 200 746 200 732 Z" fill="#6f5b8e"/>
+    <path d="M258 732 C260 712 312 712 312 732 C312 746 258 744 258 732 Z" fill="#6f5b8e"/>
+    <!-- neck -->
+    <rect x="234" y="356" width="44" height="52" rx="16" fill="#ffe6d8"/>
+    <!-- hoodie dress -->
+    <path d="M198 392 C230 380 282 380 314 392 C336 470 352 560 360 640 C326 664 186 664 152 640 C160 560 176 470 198 392 Z" fill="url(#hood)"/>
+    <path d="M154 624 C190 646 322 646 358 624 L360 642 C326 664 186 664 152 642 Z" fill="#79bba4"/>
+    <!-- hood folded behind the neck -->
+    <path d="M184 404 C204 368 308 368 328 404 C300 424 212 424 184 404 Z" fill="#79bba4"/>
+    <!-- pocket -->
+    <path d="M206 540 L306 540 C312 568 304 594 296 600 L216 600 C208 594 200 568 206 540 Z" fill="#93d1bb"/>
+  </g>
+  <!-- strings -->
+  <path d="M242 414 L238 470" stroke="#fff4e0" stroke-width="4" stroke-linecap="round"/>
+  <path d="M270 414 L274 470" stroke="#fff4e0" stroke-width="4" stroke-linecap="round"/>
+  <rect x="233" y="468" width="10" height="12" rx="4" fill="#fff4e0"/>
+  <rect x="269" y="468" width="10" height="12" rx="4" fill="#fff4e0"/>
+  <!-- sparkle emblem -->
+  <path d="M256 494 C258 504 262 508 272 510 C262 512 258 516 256 526 C254 516 250 512 240 510 C250 508 254 504 256 494 Z" fill="#fff4e0"/>
+  <g stroke="#4a3d4a" stroke-opacity="0.45" stroke-width="2" stroke-linejoin="round">
+    <!-- sleeves -->
+    <path d="M198 398 C170 420 156 500 150 572 C160 586 184 586 192 572 C198 520 206 470 216 430 Z" fill="url(#hood)"/>
+    <path d="M314 398 C342 420 356 500 362 572 C352 586 328 586 320 572 C314 520 306 470 296 430 Z" fill="url(#hood)"/>
+    <ellipse cx="171" cy="577" rx="23" ry="10" fill="#79bba4"/>
+    <ellipse cx="341" cy="577" rx="23" ry="10" fill="#79bba4"/>
+    <!-- hands -->
+    <circle cx="171" cy="596" r="16" fill="#ffe6d8"/>
+    <circle cx="341" cy="596" r="16" fill="#ffe6d8"/>
+  </g>
+</svg>

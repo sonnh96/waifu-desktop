@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 768" width="512" height="768">
+  <defs>
+    <linearGradient id="hair" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#946a57"/>
+      <stop offset="1" stop-color="#6a4738"/>
+    </linearGradient>
+    <radialGradient id="cheek" cx="0.5" cy="0.62" r="0.6">
+      <stop offset="0" stop-color="#fff0e6"/>
+      <stop offset="1" stop-color="#ffe2d2"/>
+    </radialGradient>
+  </defs>
+  <!-- ears -->
+  <ellipse cx="143" cy="268" rx="12" ry="19" fill="#ffe2d2" stroke="#d9a493" stroke-width="2"/>
+  <ellipse cx="369" cy="268" rx="12" ry="19" fill="#ffe2d2" stroke="#d9a493" stroke-width="2"/>
+  <!-- face -->
+  <path d="M140 250 C140 166 192 122 256 122 C320 122 372 166 372 250 C372 328 320 384 256 384 C192 384 140 328 140 250 Z" fill="url(#cheek)" stroke="#d9a493" stroke-width="2"/>
+  <!-- side locks -->
+  <g fill="url(#hair)" stroke="#3b2620" stroke-opacity="0.45" stroke-width="2" stroke-linejoin="round">
+    <path d="M116 206 C108 270 112 344 130 414 C138 426 152 420 154 408 C150 352 156 290 172 228 Z"/>
+    <path d="M396 206 C404 270 400 344 382 414 C374 426 360 420 358 408 C362 352 356 290 340 228 Z"/>
+    <!-- bangs -->
+    <path d="M102 262 C94 148 168 68 256 68 C344 68 418 148 410 262 C400 238 388 218 372 204 L366 248 L332 196 L318 242 L282 186 L264 240 L238 188 L212 242 L196 196 L166 246 L158 206 C134 222 114 240 102 262 Z"/>
+    <!-- ahoge -->
+    <path d="M254 72 C242 44 260 26 284 32 C268 40 262 52 264 72 Z"/>
+  </g>
+  <!-- hair shine -->
+  <path d="M164 136 C196 112 316 112 348 136 C334 134 326 144 314 140 C290 130 222 130 198 140 C186 144 178 134 164 136 Z" fill="#c09682" opacity="0.6"/>
+  <!-- star clip -->
+  <path d="M346 132 L352 146 L367 147 L355 156 L359 171 L346 162 L333 171 L337 156 L325 147 L340 146 Z" fill="#ffd25a" stroke="#d99a2b" stroke-width="2" stroke-linejoin="round"/>
+</svg>
