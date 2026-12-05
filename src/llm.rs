@@ -99,7 +99,7 @@ fn run(
 
     let base = cfg.base_url.trim_end_matches('/');
     let (url, body, mut req) = match cfg.provider {
-        Provider::Openai => {
+        Provider::Openai | Provider::Google => {
             let mut msgs = vec![json!({"role": "system", "content": system})];
             msgs.extend(messages.iter().map(|m| {
                 json!({"role": if m.role == Role::User { "user" } else { "assistant" }, "content": m.content})
@@ -175,7 +175,7 @@ fn run(
             continue;
         };
         match provider {
-            Provider::Openai => {
+            Provider::Openai | Provider::Google => {
                 if let Some(t) = v["choices"][0]["delta"]["content"].as_str()
                     && !t.is_empty()
                 {

@@ -1,5 +1,6 @@
 # ===== Waifu Desktop — cấu hình =====
 # Sửa xong thì khởi động lại app (chuột phải vào nhân vật → Thoát, rồi mở lại).
+# Nhà cung cấp, mô hình và API key sửa được ngay trong app: chuột phải → ⚙ Cài đặt AI & API key.
 
 language = "vi"       # ngôn ngữ / language / 言語: "vi" tiếng Việt, "en" English, "ja" 日本語 (đổi được ở menu chuột phải)
 character = "uma"     # thư mục nhân vật trong characters/: "uma", "miu" (SVG) hoặc "nami_video" (video)
@@ -18,7 +19,7 @@ provider = "anthropic"
 base_url = "https://api.anthropic.com/v1"
 model = "claude-haiku-5-5"
 api_key_env = "ANTHROPIC_API_KEY"   # đọc key từ biến môi trường này
-api_key = ""                        # hoặc dán key thẳng vào đây
+api_key = ""                        # hoặc dán key thẳng vào đây (file này chỉ chủ tài khoản đọc được)
 max_tokens = 400
 temperature = 0.8
 history_limit = 20
@@ -35,8 +36,8 @@ history_limit = 20
 # model = "qwen2.5:7b"
 # api_key_env = ""
 
-# --- Google Gemini (API dạng OpenAI) ---
-# provider = "openai"
+# --- Google Gemini (key lấy ở https://aistudio.google.com/apikey) ---
+# provider = "google"
 # base_url = "https://generativelanguage.googleapis.com/v1beta/openai"
 # model = "gemini-3.5-flash-lite"
 # api_key_env = "GEMINI_API_KEY"

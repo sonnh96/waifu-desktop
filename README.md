@@ -1,39 +1,123 @@
 # Waifu Desktop 🌸
 
-Bạn đồng hành anime AI đứng ngay trên màn hình, **không cần trình duyệt**.
-Viết bằng Rust thuần: cửa sổ và giao diện dùng [eframe/egui](https://github.com/emilk/egui),
-vẽ bằng GPU qua wgpu (Metal trên macOS), **không có WebView/Chromium**.
+An AI anime companion that lives right on your desktop, **no browser required**.
+Written in pure Rust: the window and UI use [eframe/egui](https://github.com/emilk/egui) and render on the GPU
+through wgpu (Metal on macOS, DX12 on Windows). **No WebView, no Chromium.**
 
-> Giai đoạn 1 (bản này): nhân vật trong suốt luôn nằm trên cùng, kéo thả được, chọc vào thì phản ứng,
-> chớp mắt, thở, đổi biểu cảm, và chat với LLM (Claude / OpenAI / Ollama chạy trên máy).
-> Chữ trả lời hiện dần trong bong bóng, miệng nhép theo.
+- Transparent, always-on-top character you can drag around, poke, and zoom
+- Breathing, blinking, facial expressions and lip-sync for layered characters; full-motion clips for video characters
+- Streaming chat with Claude (Anthropic), Google Gemini, OpenAI, or any OpenAI-compatible server (Ollama, LM Studio,
+  OpenRouter…)
+- Vietnamese, English and Japanese UI and replies
+- Click-through on transparent areas (macOS and Windows)
 
-## Chạy
+## Contents
 
-Cần Rust ≥ 1.95 (`rustup update`).
+- [Requirements](#requirements)
+- [Quick start](#quick-start)
+- [AI provider and API key](#ai-provider-and-api-key)
+- [Usage](#usage)
+- [Languages](#languages)
+- [Characters](#characters)
+- [Configuration](#configuration)
+- [Performance](#performance)
+- [Project layout](#project-layout)
+- [Development](#development)
+- [Roadmap](#roadmap)
+- [Security](#security)
+- [License](#license)
+
+## Requirements
+
+- Rust 1.95 or newer (`rustup update`)
+- macOS (primary target), Windows, or Linux (X11/Wayland)
+- An API key for a cloud model, **or** a local model server such as [Ollama](https://ollama.com) (no key needed)
+
+## Quick start
 
 ```bash
+git clone https://github.com/sonnh96/waifu-desktop.git
 cd waifu-desktop
-export ANTHROPIC_API_KEY=sk-ant-...     # hoặc điền api_key trong config.toml
 cargo run --release
 ```
 
-Lần chạy đầu sẽ tạo file cấu hình tại
-`~/Library/Application Support/waifu-desktop/config.toml` (macOS).
-Chuột phải vào nhân vật → **📂 Mở thư mục cấu hình** để sửa.
+On first launch the app creates a config file:
 
-Muốn chạy **hoàn toàn offline, miễn phí**: cài [Ollama](https://ollama.com), `ollama pull qwen2.5:7b`,
-rồi trong `config.toml` đổi sang khối cấu hình Ollama có sẵn (provider `openai`, base_url `http://localhost:11434/v1`).
+| OS | Path |
+|---|---|
+| macOS | `~/Library/Application Support/waifu-desktop/config.toml` |
+| Linux | `~/.config/waifu-desktop/config.toml` |
+| Windows | `%APPDATA%\waifu-desktop\config.toml` |
 
-## Ngôn ngữ
+Then right-click the character → **⚙ AI & API key settings** to pick a provider and paste your key.
 
-`language = "vi" | "en" | "ja"` trong `config.toml` (hoặc chuột phải → 🌐 Ngôn ngữ) chọn ngôn ngữ cho:
+## AI provider and API key
 
-- chữ trên menu, ô chat và thông báo lỗi;
-- ngôn ngữ mô hình trả lời: một dòng cuối system prompt bắt trả lời bằng ngôn ngữ đó, kể cả khi persona viết bằng
-  tiếng Việt (bỏ qua cách xưng hô tiếng Việt, giữ tính cách);
-- câu chào và câu khi bị chọc. Các câu ở `[persona]` coi là viết bằng `persona.language` (mặc định `"vi"`). Với ngôn
-  ngữ khác, app dùng bảng `[persona.en]` / `[persona.ja]` nếu nhân vật có, câu nào thiếu thì lấy câu chung của app:
+Right-click the character → **⚙ AI & API key settings**:
+
+| Field | Meaning |
+|---|---|
+| Provider | `Anthropic (Claude)`, `Google (Gemini)` or `OpenAI-compatible`. Switching fills in the default URL, model and key variable |
+| Model | Model name, e.g. `claude-haiku-5-5`, `gemini-3.5-flash-lite`, `gpt-4o-mini`, `qwen2.5:7b` |
+| API URL | Base URL of the API |
+| API key | Stored in `config.toml`. Leave empty to read it from the environment variable shown in the hint |
+
+**Save** writes the `[llm]` section of `config.toml` (comments and other settings are kept) and applies immediately.
+Switching provider clears the key field, so a key is never sent to a different provider by accident.
+
+Getting a key:
+
+| Provider | Where | Environment variable |
+|---|---|---|
+| Anthropic | <https://console.anthropic.com> | `ANTHROPIC_API_KEY` |
+| Google Gemini | <https://aistudio.google.com/apikey> | `GEMINI_API_KEY` |
+| OpenAI | <https://platform.openai.com/api-keys> | `OPENAI_API_KEY` |
+
+Prefer environment variables if you don't want the key on disk:
+
+```bash
+export GEMINI_API_KEY=...        # or ANTHROPIC_API_KEY / OPENAI_API_KEY
+cargo run --release
+```
+
+**Fully offline and free**: install [Ollama](https://ollama.com), run `ollama pull qwen2.5:7b`, then in settings choose
+`OpenAI-compatible`, URL `http://localhost:11434/v1`, model `qwen2.5:7b`. Local servers need no key.
+
+## Usage
+
+| Action | Result |
+|---|---|
+| Drag the character | Move it (position is remembered); on macOS you can drag until the head touches the menu bar |
+| Click head / body | The character reacts; poke too often and she gets grumpy |
+| Click chest | A damped bounce, then a shy or annoyed reaction |
+| **Cmd/Ctrl + scroll** (or pinch) over the character, **Cmd/Ctrl +/-** | Zoom in / out (saved to `config.toml`) |
+| Hover the character → 💬 button, or press **Enter** | Open the chat box |
+| **Esc** | Close the chat box or the settings panel |
+| Right-click | Menu: chat, clear conversation, switch character, language, size slider, always on top, AI settings, open config folder, quit |
+
+Transparent areas around the character **pass clicks through** to the app underneath (macOS and Windows).
+
+Ask the character to do things in plain language ("wave", "spin around", "bow", "dance"…). The model is asked to
+insert action tags; if it forgets, the app detects keywords itself (`llm::detect_action`), even when the model is
+unreachable.
+
+### Typing Vietnamese
+
+macOS Telex/VNI input methods keep the current word as an underlined composition. Pressing space commits the word but
+swallows the space key itself (the app only sees the key release), so "xin chào" would become "xinchào". The app detects
+a key released right after a commit that it never saw pressed and replays it: space and punctuation become text, Enter
+becomes Enter (one Enter both commits and sends). Text arriving mid-composition is held until the commit finishes
+(`ImeOrder` in `app.rs`). If another input method still misbehaves, record the events with
+`WAIFU_LOG_IME=1 cargo run --release 2> ime.log` and open an issue (the log contains what you typed; review it first).
+
+## Languages
+
+`language = "vi" | "en" | "ja"` in `config.toml` (or right-click → 🌐 Language) selects:
+
+- the menu, chat box and error messages;
+- the reply language: a final line in the system prompt forces it, even when the persona is written in Vietnamese;
+- greetings and poke reactions. Lines under `[persona]` are in `persona.language` (default `"vi"`). For other
+  languages the app uses `[persona.en]` / `[persona.ja]` when the character has them, falling back to built-in lines:
 
 ```toml
 [persona.en]
@@ -44,155 +128,165 @@ poke_head = ["[happy] Hehe, that tickles!"]
 greeting = "こんにちは、ナミだよ！"
 ```
 
-Chữ tiếng Nhật dùng font Hiragino của macOS (Noto Sans CJK trên Linux, Yu Gothic/Meiryo trên Windows). Với bộ gõ tiếng
-Nhật, Enter để chốt chữ không gửi tin nhắn; nhấn Enter lần nữa mới gửi. Từ khoá nhờ làm động tác ("wave", "手を振って",
-"くるっと回って"…) nhận cả ba thứ tiếng.
+Japanese text uses Hiragino on macOS, Noto Sans CJK on Linux, and Yu Gothic/Meiryo on Windows. With a Japanese input
+method, the Enter that confirms a conversion does not send; press Enter again to send.
 
-## Cách dùng
+## Characters
 
-| Thao tác | Kết quả |
-|---|---|
-| Kéo nhân vật | Di chuyển (vị trí được nhớ cho lần sau); trên macOS kéo được tới khi đỉnh đầu chạm thanh menu |
-| Click vào đầu / người | Nhân vật phản ứng; chọc liên tục sẽ… dỗi |
-| Click vào ngực | Ngực nảy tưng tưng (dao động tắt dần), rồi nhân vật ngượng/dỗi |
-| **Cmd/Ctrl + lăn chuột** (hoặc chụm hai ngón) trên nhân vật, **Cmd/Ctrl +/-** | Phóng to / thu nhỏ (được nhớ trong `config.toml`) |
-| Chuột phải → **🌐 Ngôn ngữ** | Tiếng Việt / English / 日本語: đổi chữ trên menu, câu thoại có sẵn và ngôn ngữ nhân vật trả lời (ghi `language` trong `config.toml`) |
-| Chuột phải → **👤 Đổi nhân vật** | Đổi ngay sang nhân vật khác (Uma, Miu, `nami_video`) |
-| Rê chuột lên nhân vật → nút 💬, hoặc nhấn **Enter** | Mở ô chat |
-| **Esc** | Đóng ô chat |
-| Chuột phải | Menu: trò chuyện, xoá hội thoại, đổi nhân vật, ngôn ngữ, thanh kích thước, luôn nằm trên cùng, mở cấu hình, thoát |
+| Folder | Type | Notes |
+|---|---|---|
+| `assets/characters/uma` | Layered PNG | Default, embedded in the binary |
+| `assets/characters/miu` | Layered SVG | Set `character = "miu"` |
+| `assets/characters/nami_video` | Video clips | ~124 MB, **not in git** (see `.gitignore`). Set `character = "nami_video"` |
 
-Vùng trong suốt quanh nhân vật **cho click xuyên qua** xuống app bên dưới (macOS).
+Switch at any time with right-click → **👤 Switch character**.
 
-Gõ tiếng Việt: bộ gõ Telex/VNI của macOS giữ chữ đang gõ ở dạng gạch chân; nhấn dấu cách thì nó chốt chữ nhưng nuốt
-luôn phím cách (app chỉ nhận sự kiện nhả phím), nên "xin chào" thành "xinchào". App nhận ra phím được nhả ngay sau khi
-chốt chữ mà chưa từng thấy lúc nhấn, và trả lại nó: dấu cách/dấu câu thành chữ, Enter thành Enter (một lần Enter vừa chốt
-vừa gửi). Chữ tới trong lúc đang soạn được giữ tới khi chốt xong (`ImeOrder` trong `app.rs`). Nếu bộ gõ khác vẫn lỗi,
-ghi lại sự kiện: `WAIFU_LOG_IME=1 cargo run --release 2> ime.log`, gõ một từ có dấu rồi dấu cách, gửi file `ime.log`.
+### Layered characters (Uma, Miu)
 
-Cửa sổ luôn vừa khít nhân vật: nếu bị phóng to hết cỡ (kể cả trạng thái được eframe nhớ trong `app.ron`) hoặc sai
-cỡ, app tự đặt lại; mức phóng to bị giới hạn để cửa sổ không cao quá màn hình.
+Layers are rasterized once at screen resolution and animated on the GPU: breathing, head sway, blinking, expressions,
+lip-sync while text streams in. The model starts sentences with tags such as `[happy]` or `[shy]` to drive expressions;
+tags are parsed even when split across stream chunks.
 
-> Nhân vật mới từ một bức ảnh: xem mục [Tạo nhân vật mới từ một bức ảnh](#tạo-nhân-vật-mới-từ-một-bức-ảnh).
+Uma is a single painting, so her `character.toml` sets `head_rot_scale = 0` (the head doesn't rotate, which would
+misalign the eye/mouth layers) and `head_region = [x, y, w, h]` (what counts as "head" for pokes and where the speech
+bubble anchors). Characters with a separate head layer, like Miu, can omit both.
 
-## Tối ưu phần cứng đã làm
+The chest bounce uses `chest_region = [x, y, w, h]`: the image is drawn on a vertex grid and vertices inside an ellipse
+oscillate with damping. The top edge stays still, so neck and shoulders don't move; place it just below the
+collarbone.
 
-- **Không WebView**: RAM thấp hơn hẳn Electron/Tauri. Một binary duy nhất, nhân vật mặc định nhúng sẵn bên trong.
-- **Raster hoá 1 lần**: SVG được vẽ thành texture đúng độ phân giải màn hình (tính cả Retina) lúc khởi động
-  và khi đổi màn hình. Mỗi khung hình chỉ là vài lệnh vẽ texture trên GPU.
-- **Texture cắt sát**: mỗi lớp (mắt, miệng…) chỉ giữ vùng có hình, giảm mạnh VRAM.
-- **Nhịp khung hình thích ứng**: 30 fps khi đứng yên, 60 fps khi đang nói/bị chọc/kéo (chỉnh `fps_idle`, `fps_active`).
-- **GPU tiết kiệm điện** (`PowerPreference::LowPower`).
-- **HTTP đồng bộ trên 1 thread** (ureq), không kéo theo async runtime.
-- Build release: LTO + `codegen-units = 1` + strip.
-- **Nhân vật video** (đo 03/12/2026, Apple Silicon, nhân vật đứng yên: CPU 33–35% → khoảng 15–23%):
-  - Giải mã WebP bằng libwebp (`libwebp-sys`, có NEON), ghi thẳng RGBA đã nhân alpha vào bộ đệm texture của egui.
-  - Vẽ lại đúng lúc khung video tới hạn (24 lần/giây khi đứng yên). Thread giải mã ngủ tới khung kế tiếp thay vì dậy
-    mỗi 4 ms. Byte nén của các clip vừa phát được giữ trong RAM (tối đa 32 MB). Mặt nạ vùng bấm lấy mẫu 1/4 điểm ảnh.
-  - macOS thường chạy thread giải mã trên nhân tiết kiệm điện: khoảng 7,5 ms/khung ở đó so với 3,2 ms trên nhân hiệu
-    năng, nên "% CPU" trông cao hơn mức điện thực tốn.
-  - Khi màn hình khoá/tắt hoặc cửa sổ bị che, app ngừng vẽ và ngừng giải mã (CPU về 0).
-- **Đo khi chạy**: `WAIFU_STATS=1 cargo run --release` ghi mỗi 10 giây số khung giải mã/giây, ms/khung, cỡ bộ đệm và
-  số khung vẽ/giây, thời gian `ui()`.
+### Video characters (Nami)
 
-## Nhân vật mặc định: Uma
-
-Binary nhúng sẵn Uma (một bức tranh anime liền, lớp mắt và miệng cắt từ ảnh biểu cảm vẽ bằng Qwen-Image). Miu (SVG) vẫn ở
-`assets/characters/miu`; đặt `character = "miu"` để dùng lại.
-
-Hiệu ứng ngực nảy dùng `chest_region = [x, y, rộng, cao]` trong `character.toml` (có ở Uma và `nami_video`): ảnh được vẽ bằng một lưới đỉnh, các đỉnh trong vùng elip dao động tắt dần, nên dùng được cho cả nhân vật
-ghép lớp lẫn nhân vật video. Mép trên của vùng (chân ngực) đứng yên và biên độ lớn nhất ở giữa bầu ngực, nên cổ,
-xương quai xanh và vai không bị kéo theo; đặt mép trên ngay dưới xương quai xanh. Uma là tranh liền nên `character.toml` có hai trường mới: `head_rot_scale = 0` (đầu không xoay, tránh lớp mắt/miệng lệch
-khỏi bức tranh) và `head_region = [x, y, rộng, cao]` (vùng tính là "đầu" khi chọc, và điểm neo bong bóng). Nhân vật có đủ
-lớp đầu riêng như Miu thì bỏ qua hai trường này. Chưa có lớp lông mày riêng; lông mày nằm trong lớp mắt.
-
-## Nhân vật video: Nami
-
-`assets/characters/nami_video/` gồm 23 clip động tác (WebP có alpha trong `clips/<id>/NNNN.webp`, danh sách ở
-`clips.json`). Mọi clip bắt đầu và kết thúc ở cùng tư thế hub, nên app nối clip nào với clip nào cũng liền. Thư mục
-này nằm trong `.gitignore` (khoảng 124 MB). Đặt `character = "nami_video"` trong `config.toml` để dùng.
+`nami_video/` holds 23 motion clips (WebP with alpha in `clips/<id>/NNNN.webp`, listed in `clips.json`). Every clip
+starts and ends on the same "hub" pose, so any clip can follow any other seamlessly.
 
 ```bash
-cargo run --release -- --preview out.png wave_hello 60      # xem thử khung 60 của clip vẫy tay
+cargo run --release -- --preview out.png wave_hello 60   # render frame 60 of the wave clip
 ```
 
-App phát clip theo trạng thái (mục `[video]` trong `character.toml`):
+Clips are chosen by state (the `[video]` section of `character.toml`):
 
-| Lúc | Clip |
+| When | Clip |
 |---|---|
-| Đứng yên | `idle_breathe` lặp; thỉnh thoảng chen `look_around` / `head_tilt` / `stretch_yawn`; để yên 5 phút thì `nod_off` |
-| Chờ LLM / đang nói | `thinking` / `talk_gesture` lặp |
-| Mở app / Thoát | `wave_hello` / `goodbye_wave` (app chờ vẫy xong mới đóng) |
-| Bị chọc đầu, người, chọc liên tục | `head_tilt`, `surprised_flinch`, `shy_cheeks`; `angry_pout` |
-| Thẻ cảm xúc `[happy]` `[sad]`… | `happy_jump` / `clap` / `heart_hands`, `sad_droop`, `surprised_flinch`, `angry_pout`, `shy_cheeks` |
-| Thẻ hành động `[wave]` `[bow]` `[nod]` `[shake]` `[tilt]` `[point]` `[clap]` `[jump]` `[heart]` `[spin]` `[peek]` `[stretch]` `[dance]` `[bye]` | clip tương ứng |
-| Chọc ngực | nảy tưng tưng ~1,1 s, rồi `poke_chest` (Uma: `hop_bounce` / `shy_cheeks`) |
+| Idle | `idle_breathe` looping; occasionally `look_around` / `head_tilt` / `stretch_yawn`; after 5 idle minutes `nod_off` |
+| Waiting for the model / talking | `thinking` / `talk_gesture` looping |
+| Launch / quit | `wave_hello` / `goodbye_wave` (quit waits for the wave to finish) |
+| Poked on head, body, repeatedly | `head_tilt`, `surprised_flinch`, `shy_cheeks`; `angry_pout` |
+| Emotion tags `[happy]` `[sad]`… | `happy_jump` / `clap` / `heart_hands`, `sad_droop`, `surprised_flinch`, `angry_pout`, `shy_cheeks` |
+| Action tags `[wave]` `[bow]` `[nod]` `[shake]` `[tilt]` `[point]` `[clap]` `[jump]` `[heart]` `[spin]` `[peek]` `[stretch]` `[dance]` `[bye]` | matching clip |
 
-**Nhờ nhân vật làm động tác**: cứ nói bình thường ("vẫy tay đi", "xoay 1 vòng xem nào", "cúi chào", "nhảy múa đi"…).
-System prompt liệt kê từng thẻ kèm mô tả tiếng Việt của clip; nếu mô hình quên chèn thẻ, app tự nhận ra từ khoá trong
-câu (có dấu hoặc không dấu, `llm::detect_action`) và vẫn diễn, kể cả khi không gọi được mô hình.
+When leaving a looping clip far from the hub pose, the app fast-forwards back to the hub along the shorter path
+(~0.45 s, using each frame's `hub_dist`) before the next clip, so two different poses never ghost over each other.
+One-shot clips always finish and later requests queue; emotion clips are skipped if something else is playing and have
+a 20 s cooldown (`emotion_cooldown`). Video characters don't lip-sync (the clips have their own motion).
 
-Rời clip lặp (đang nói, suy nghĩ): nếu khung đang hiện xa tư thế hub, app tua nhanh về hub theo đường ngắn hơn
-(~0,45 s, dựa trên `hub_dist` của từng khung trong `clips.json`) rồi mới sang clip sau, để không lộ bóng mờ của hai
-tư thế khác nhau; gần hub thì chuyển ngay (mờ chuyển 0,25 s). Clip một lần luôn chạy hết, việc tới sau phải xếp hàng. Thẻ cảm xúc không
-xếp hàng: đang có động tác khác thì bỏ qua. Mỗi clip cảm xúc không lặp lại trong 20 s (`emotion_cooldown`).
-Danh sách thẻ hành động được thêm vào system prompt tự động.
+### Make your own character
 
-Khung hình không nằm sẵn trong RAM: một thread nền giải mã trước vài khung (~9 ms/khung trên Apple Silicon, khoảng
-21 % một nhân ở 24 fps) và đẩy vào một texture GPU. Mặt nạ vùng bấm tính theo từng khung. App vẽ lại ít nhất 30 fps khi
-dùng nhân vật video, đo được khoảng 36 % một nhân CPU và 120 MB RAM. Nhân vật video không nhép miệng theo chữ (clip đã có
-cử động riêng). Kiểm tra tốc độ: `cargo test --release -- --ignored --nocapture decode_speed`.
-
-## Tự làm nhân vật
-
-Tạo thư mục `~/Library/Application Support/waifu-desktop/characters/<ten>/` gồm `character.toml`
-(xem mẫu `assets/characters/miu/character.toml`) và các lớp ảnh **SVG hoặc PNG, cùng kích thước canvas**:
+Create `characters/<name>/` inside the config folder with a `character.toml` (see
+`assets/characters/miu/character.toml`) and **SVG or PNG layers of the same canvas size**:
 
 ```
 hair_back   body   head   blush
 eyes_open   eyes_closed   eyes_happy  eyes_sad  eyes_angry  eyes_surprised   (eyes_shy…)
-brows_neutral  brows_<cảm xúc>
-mouth_neutral  mouth_talk  mouth_<cảm xúc>
+brows_neutral  brows_<emotion>
+mouth_neutral  mouth_talk  mouth_<emotion>
 ```
 
-Cảm xúc: `neutral happy sad surprised angry shy`. Thiếu lớp nào sẽ tự dùng bản neutral.
-Rồi đặt `character = "<ten>"` trong config.
+Emotions: `neutral happy sad surprised angry shy`. Missing layers fall back to the neutral one.
+Then set `character = "<name>"` in the config, or pick it from the menu.
 
-Xem thử mà không mở cửa sổ:
+Preview without opening a window:
 
 ```bash
-cargo run --release -- --preview out.png happy        # hoặc: ... neutral talk / neutral blink
-cargo run --release -- --preview big.png neutral - 3  # tham số cuối: tỉ lệ phóng to
+cargo run --release -- --preview out.png happy        # or: ... neutral talk / neutral blink
+cargo run --release -- --preview big.png neutral - 3  # last argument: zoom factor
 ```
 
-LLM được yêu cầu mở đầu câu bằng thẻ như `[happy]`, `[shy]`… để điều khiển biểu cảm.
-Thẻ được tách khỏi chữ ngay cả khi bị cắt giữa hai gói stream.
+## Configuration
 
-## Cấu trúc
+All settings live in `config.toml` (template: [`config.example.toml`](config.example.toml)). Restart the app after
+editing it by hand; the in-app menus (language, character, size, AI settings) save immediately.
+
+| Key | Default | Meaning |
+|---|---|---|
+| `language` | `"vi"` | `vi`, `en` or `ja` |
+| `character` | `"uma"` | Character folder name |
+| `scale` | `0.55` | Avatar size (0.2–2.0) |
+| `fps_idle` / `fps_active` | `30` / `60` | Frame rate when idle / when talking, poked or dragged |
+| `always_on_top` | `true` | Keep the window above others |
+| `hide_dock_icon` | `false` | macOS: hide the Dock icon (quit from the right-click menu) |
+| `all_spaces` | `true` | macOS: show on every Space, including over full-screen apps |
+| `bubble_seconds` | `6.0` | How long the speech bubble stays after the reply finishes |
+| `speak_cps` | `28.0` | Text reveal / lip-sync speed (characters per second) |
+| `[llm] provider` | `"anthropic"` | `anthropic`, `google` or `openai` (any OpenAI-compatible API) |
+| `[llm] base_url`, `model` | Anthropic defaults | API endpoint and model |
+| `[llm] api_key_env` / `api_key` | `ANTHROPIC_API_KEY` / `""` | Key from an environment variable, or stored in the file (the file wins) |
+| `[llm] max_tokens`, `temperature`, `history_limit` | `400`, `0.8`, `20` | Reply length, randomness, messages of context |
+
+## Performance
+
+- **No WebView**: far less RAM than Electron/Tauri. A single binary with the default character embedded.
+- **Rasterize once**: SVG/PNG layers become textures at the display's resolution (Retina-aware) at startup and on
+  monitor changes; each frame is a handful of GPU texture draws.
+- **Tight textures**: each layer keeps only its non-empty area.
+- **Adaptive frame rate**: 30 fps idle, 60 fps when active (`fps_idle`, `fps_active`).
+- **Low-power GPU** (`PowerPreference::LowPower`).
+- **Synchronous HTTP on one thread** (ureq), no async runtime.
+- Release build: LTO, `codegen-units = 1`, stripped.
+- **Video characters** (measured on Apple Silicon, idle character: CPU 33–35% → about 15–23%):
+  - WebP decoding through libwebp (`libwebp-sys`, NEON) straight into egui's premultiplied RGBA texture buffer.
+  - Repaints are aligned to frame deadlines (24/s when idle); the decode thread sleeps until the next frame.
+    Compressed bytes of recently played clips are cached in RAM (up to 32 MB). The hit-test mask samples 1/4 of pixels.
+  - When the screen is locked/off or the window is covered, drawing and decoding stop (CPU drops to 0).
+- **Runtime stats**: `WAIFU_STATS=1 cargo run --release` logs decoded frames/s, ms/frame, cache size, painted frames/s
+  and `ui()` time every 10 seconds.
+
+## Project layout
 
 ```
 src/
-  main.rs        khởi tạo cửa sổ trong suốt, đọc config, chế độ --preview
-  app.rs         giao diện: avatar, bong bóng, ô chat, menu, click-through, nhịp khung hình
-  avatar.rs      hoạt ảnh: thở, lắc đầu, chớp mắt, cảm xúc, nhép miệng, nảy khi bị chọc
-  character.rs   nạp nhân vật, raster SVG/PNG → texture, mặt nạ vùng bấm
-  video.rs       nhân vật video: thread giải mã WebP, chọn clip theo trạng thái, mờ chuyển, mặt nạ theo khung
-  llm.rs         stream từ Anthropic / API dạng OpenAI; tách thẻ cảm xúc và thẻ hành động
-  config.rs      config.toml
-  fonts.rs       font hệ thống: có đủ dấu tiếng Việt + font tiếng Nhật dự phòng
-  i18n.rs        ngôn ngữ vi / en / ja: chữ giao diện, câu thoại chung, quy tắc ngôn ngữ trả lời
-  platform/      macOS: NSWindow (click-through, mọi Space, ẩn Dock); bản dự phòng cho OS khác
-assets/characters/uma/          nhân vật mặc định (PNG, nhúng vào binary)
-assets/characters/miu/          nhân vật SVG
-assets/characters/nami_video/   nhân vật video (không nằm trong git)
+  main.rs        transparent window setup, config loading, --preview mode
+  app.rs         UI: avatar, speech bubble, chat box, menu, AI settings panel, click-through, frame pacing
+  avatar.rs      animation: breathing, head sway, blinking, emotions, lip-sync, poke bounce
+  character.rs   character loading, SVG/PNG rasterization to textures, hit-test mask
+  video.rs       video characters: WebP decode thread, clip selection, cross-fades, per-frame mask
+  llm.rs         streaming from Anthropic / OpenAI-compatible APIs (incl. Gemini); emotion and action tag parsing
+  config.rs      config.toml loading and comment-preserving writes
+  fonts.rs       system fonts with full Vietnamese diacritics and a Japanese fallback
+  i18n.rs        vi / en / ja: UI strings, shared lines, reply-language rules
+  platform/      macOS: NSWindow (click-through, all Spaces, Dock icon); Windows/Linux fallback
+assets/characters/
+  uma/           default character (PNG, embedded in the binary)
+  miu/           SVG character
+  nami_video/    video character (not in git)
 ```
 
-## Lộ trình tiếp theo
+## Development
 
-- **Giai đoạn 2 — giọng nói**: thu micro + VAD → Whisper chạy trên máy (whisper.cpp/Metal) → LLM → TTS;
-  nhép miệng theo biên độ âm thanh thay cho theo chữ.
-- **Giai đoạn 3 — bộ nhớ + nhìn màn hình**: SQLite cho hồ sơ người dùng theo từng nhân vật;
-  chụp màn hình bằng ScreenCaptureKit khi được hỏi, gửi cho mô hình có thị giác.
-- **Giai đoạn 4 — agent điều khiển máy**: Accessibility API + CGEvent, hiển thị từng bước, nút dừng, hỏi xác nhận việc nhạy cảm.
-- Live2D (Cubism Core qua FFI) hoặc VRM 3D (wgpu) nếu muốn hoạt ảnh mượt hơn kiểu ghép lớp.
-- Click-through cho Windows (GetCursorPos) và Linux.
+```bash
+cargo fmt
+cargo clippy --all-targets
+cargo test --release
+cargo test --release -- --ignored --nocapture decode_speed   # video decode benchmark (needs nami_video)
+```
+
+Tests that need `nami_video` skip themselves when the folder is missing.
+
+## Roadmap
+
+- **Voice**: microphone + VAD → on-device Whisper (whisper.cpp/Metal) → LLM → TTS; lip-sync from audio amplitude.
+- **Memory and screen awareness**: per-character user profile in SQLite; on-request screenshots via ScreenCaptureKit
+  sent to a vision model.
+- **Computer-use agent**: Accessibility API + CGEvent, showing each step, with a stop button and confirmation for
+  sensitive actions.
+- Live2D (Cubism Core via FFI) or 3D VRM (wgpu) for smoother animation than layer compositing.
+- Click-through on Linux.
+
+## Security
+
+See [SECURITY.md](SECURITY.md) for how API keys are stored, what data leaves your machine, and how to report a
+vulnerability.
+
+## License
+
+[MIT](LICENSE)

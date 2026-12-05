@@ -7,3 +7,10 @@ assets/characters/*_video/
 # macOS và log gỡ lỗi bộ gõ (có thể chứa chữ đã gõ)
 .DS_Store
 ime.log
+
+# Cấu hình cá nhân có thể chứa API key: không bao giờ commit
+config.toml
+config.toml.bak
+*.bak
+.env
+.env.*

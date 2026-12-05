@@ -19,6 +19,45 @@ pub enum Provider {
     Openai,
     /// Anthropic Messages API (Claude)
     Anthropic,
+    /// Google Gemini qua endpoint dạng OpenAI của Google AI Studio
+    Google,
+}
+
+impl Provider {
+    pub const ALL: [Provider; 3] = [Provider::Anthropic, Provider::Google, Provider::Openai];
+
+    pub fn label(self) -> &'static str {
+        match self {
+            Provider::Anthropic => "Anthropic (Claude)",
+            Provider::Google => "Google (Gemini)",
+            Provider::Openai => "OpenAI-compatible",
+        }
+    }
+
+    pub fn code(self) -> &'static str {
+        match self {
+            Provider::Anthropic => "anthropic",
+            Provider::Google => "google",
+            Provider::Openai => "openai",
+        }
+    }
+
+    /// Giá trị mặc định khi chọn nhà cung cấp này: (base_url, model, biến môi trường chứa key)
+    pub fn defaults(self) -> (&'static str, &'static str, &'static str) {
+        match self {
+            Provider::Anthropic => (
+                "https://api.anthropic.com/v1",
+                "claude-haiku-5-5",
+                "ANTHROPIC_API_KEY",
+            ),
+            Provider::Google => (
+                "https://generativelanguage.googleapis.com/v1beta/openai",
+                "gemini-3.5-flash-lite",
+                "GEMINI_API_KEY",
+            ),
+            Provider::Openai => ("https://api.openai.com/v1", "gpt-4o-mini", "OPENAI_API_KEY"),
+        }
+    }
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -150,7 +189,7 @@ impl AppConfig {
                 if let Some(dir) = path.parent() {
                     let _ = std::fs::create_dir_all(dir);
                 }
-                let _ = std::fs::write(path, CONFIG_TEMPLATE);
+                let _ = write_private(path, CONFIG_TEMPLATE);
                 let cfg = toml::from_str::<AppConfig>(CONFIG_TEMPLATE).unwrap_or_default();
                 (cfg.sanitized(), None)
             }
@@ -194,23 +233,80 @@ struct LangOnly {
 /// `value` là giá trị TOML đã định dạng, ví dụ `0.7` hoặc `"nami_video"`.
 pub fn save_top_level(path: &Path, key: &str, value: &str) -> Result<(), String> {
     let text = std::fs::read_to_string(path).unwrap_or_default();
-    std::fs::write(path, set_top_level(&text, key, value)).map_err(|e| e.to_string())
+    write_private(path, &set_top_level(&text, key, value))
+}
+
+/// Ghi phần cài đặt mô hình (mục [llm]) do người dùng sửa trong bảng Cài đặt.
+pub fn save_llm(path: &Path, llm: &LlmConfig) -> Result<(), String> {
+    let mut text = std::fs::read_to_string(path).unwrap_or_default();
+    let quote = |v: &str| toml::Value::String(v.to_owned()).to_string();
+    for (key, value) in [
+        ("provider", quote(llm.provider.code())),
+        ("base_url", quote(&llm.base_url)),
+        ("model", quote(&llm.model)),
+        ("api_key_env", quote(&llm.api_key_env)),
+        ("api_key", quote(&llm.api_key)),
+    ] {
+        text = set_key(&text, Some("llm"), key, &value);
+    }
+    write_private(path, &text)
+}
+
+/// config.toml có thể chứa API key: trên Unix chỉ chủ tài khoản được đọc (0600).
+fn write_private(path: &Path, text: &str) -> Result<(), String> {
+    std::fs::write(path, text).map_err(|e| e.to_string())?;
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        let _ = std::fs::set_permissions(path, std::fs::Permissions::from_mode(0o600));
+    }
+    Ok(())
 }
 
 fn set_top_level(text: &str, key: &str, value: &str) -> String {
+    set_key(text, None, key, value)
+}
+
+/// Thêm một khoá vào cuối mục đang đọc. Mục có tên thì đặt ngay sau khoá cuối cùng (trước dòng trống và các
+/// mẫu đã chú thích), phần đầu file thì đặt ngay trước mục kế tiếp.
+fn insert_in_section(out: &mut Vec<String>, named: bool, line: String) {
+    let at = if named {
+        out.iter()
+            .rposition(|l| {
+                let t = l.trim();
+                !t.is_empty() && !t.starts_with('#')
+            })
+            .map_or(out.len(), |i| i + 1)
+    } else {
+        out.len()
+    };
+    out.insert(at, line);
+}
+
+/// Đặt `key = value` trong mục `section` (None = phần đầu file, trước mục đầu tiên).
+/// Giữ nguyên chú thích và các dòng khác; chưa có khoá thì thêm vào cuối mục, chưa có mục thì thêm mục.
+fn set_key(text: &str, section: Option<&str>, key: &str, value: &str) -> String {
     let mut out: Vec<String> = Vec::new();
     let mut done = false;
-    let mut in_top = true;
+    let mut in_target = section.is_none();
+    let mut seen_section = section.is_none();
     for line in text.lines() {
         let trimmed = line.trim_start();
         if trimmed.starts_with('[') {
-            if in_top && !done {
-                out.push(format!("{key} = {value}"));
+            if in_target && !done {
+                insert_in_section(&mut out, section.is_some(), format!("{key} = {value}"));
                 done = true;
             }
-            in_top = false;
+            let name = trimmed
+                .trim_start_matches('[')
+                .split(']')
+                .next()
+                .unwrap_or("")
+                .trim();
+            in_target = section == Some(name);
+            seen_section |= in_target;
         }
-        let is_key = in_top
+        let is_key = in_target
             && !done
             && trimmed
                 .strip_prefix(key)
@@ -232,7 +328,14 @@ fn set_top_level(text: &str, key: &str, value: &str) -> String {
         }
     }
     if !done {
-        out.push(format!("{key} = {value}"));
+        if in_target {
+            insert_in_section(&mut out, section.is_some(), format!("{key} = {value}"));
+        } else {
+            if !seen_section {
+                out.push(format!("[{}]", section.unwrap_or_default()));
+            }
+            out.push(format!("{key} = {value}"));
+        }
     }
     let mut s = out.join("\n");
     s.push('\n');
@@ -260,6 +363,23 @@ mod tests {
         let out = set_top_level(&out, "character", "\"nami_video\"");
         assert!(out.contains("character = \"nami_video\""));
         assert!(out.contains("# thư mục"));
+        // khoá trong mục [llm]: không đụng tới khoá cùng tên ở phần đầu
+        let out = set_key(&out, Some("llm"), "scale", "1");
+        assert!(out.contains("[llm]\nscale = 1"));
+        assert!(out.contains("scale = 0.7"));
+        // khoá chưa có trong mục: thêm sau khoá cuối của mục, trước các mẫu đã chú thích
+        let out = set_key(
+            "[llm]\nmodel = \"x\"\n\n# model = \"y\"\n",
+            Some("llm"),
+            "api_key",
+            "\"k\"",
+        );
+        assert!(out.starts_with("[llm]\nmodel = \"x\"\napi_key = \"k\"\n\n# model"));
+        // chưa có mục: thêm mục
+        assert_eq!(
+            set_key("a = 1\n", Some("llm"), "model", "\"m\""),
+            "a = 1\n[llm]\nmodel = \"m\"\n"
+        );
         // khoá chưa có: thêm vào trước mục đầu tiên
         let out = set_top_level("[llm]\nmodel = \"x\"\n", "scale", "0.5");
         assert!(out.starts_with("scale = 0.5\n[llm]"));

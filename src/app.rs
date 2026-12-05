@@ -2,7 +2,7 @@
 
 use crate::avatar::{Avatar, Emotion};
 use crate::character::{self, CharacterSource, PersonaLines, Region};
-use crate::config::{self, AppConfig};
+use crate::config::{self, AppConfig, LlmConfig, Provider};
 use crate::i18n::{Lang, Texts, fill};
 use crate::llm::{self, ChatJob, ChatMessage, LlmEvent, Piece, Role, TagParser};
 use crate::platform::{Keep, Platform};
@@ -100,6 +100,9 @@ pub struct CompanionApp {
     placed: bool,
     /// WAIFU_STATS=1: (lúc bắt đầu đếm, số khung đã vẽ, tổng thời gian ui())
     stats: Option<(f64, u32, f64)>,
+    /// Bảng cài đặt AI đang mở: bản nháp, chỉ áp dụng khi bấm Lưu
+    settings: Option<LlmConfig>,
+    show_key: bool,
 }
 
 /// Sửa sự kiện bộ gõ (IME) cho tiếng Việt trên macOS.
@@ -330,6 +333,8 @@ impl CompanionApp {
             bubble_h: 40.0,
             placed: false,
             stats: std::env::var_os("WAIFU_STATS").map(|_| (0.0, 0, 0.0)),
+            settings: None,
+            show_key: false,
         }
     }
 
@@ -673,6 +678,110 @@ impl CompanionApp {
         Some(resp.response.rect)
     }
 
+    /// Bảng cài đặt AI: nhà cung cấp, mô hình, địa chỉ API và API key. Ghi vào mục [llm] của config.toml.
+    fn draw_settings(
+        &mut self,
+        ctx: &egui::Context,
+        pos: Pos2,
+        width: f32,
+        now: f64,
+    ) -> Option<Rect> {
+        let mut draft = self.settings.take()?;
+        let t = self.t();
+        let (mut save, mut cancel) = (false, false);
+        let resp = egui::Area::new(Id::unique("ai_settings"))
+            .order(Order::Foreground)
+            .fixed_pos(pos)
+            .show(ctx, |ui| {
+                Frame::new()
+                    .fill(Color32::from_rgba_unmultiplied(255, 255, 255, 248))
+                    .stroke(Stroke::new(1.5, Color32::from_rgb(160, 210, 190)))
+                    .corner_radius(CornerRadius::same(12))
+                    .inner_margin(Margin::same(10))
+                    .show(ui, |ui| {
+                        ui.set_width(width - 20.0);
+                        ui.label(RichText::new(t.settings).strong());
+                        ui.add_space(4.0);
+                        egui::Grid::new("ai_settings_grid")
+                            .num_columns(2)
+                            .spacing([8.0, 6.0])
+                            .show(ui, |ui| {
+                                ui.label(t.provider);
+                                let before = draft.provider;
+                                egui::ComboBox::from_id_salt("provider")
+                                    .selected_text(draft.provider.label())
+                                    .show_ui(ui, |ui| {
+                                        for p in Provider::ALL {
+                                            ui.selectable_value(&mut draft.provider, p, p.label());
+                                        }
+                                    });
+                                if draft.provider != before {
+                                    // key của nhà cung cấp cũ không gửi sang nhà cung cấp mới
+                                    let (url, model, env) = draft.provider.defaults();
+                                    draft.base_url = url.into();
+                                    draft.model = model.into();
+                                    draft.api_key_env = env.into();
+                                    draft.api_key.clear();
+                                }
+                                ui.end_row();
+
+                                ui.label(t.model);
+                                ui.add(
+                                    egui::TextEdit::singleline(&mut draft.model)
+                                        .desired_width(f32::INFINITY),
+                                );
+                                ui.end_row();
+
+                                ui.label(t.base_url);
+                                ui.add(
+                                    egui::TextEdit::singleline(&mut draft.base_url)
+                                        .desired_width(f32::INFINITY),
+                                );
+                                ui.end_row();
+
+                                ui.label(t.api_key);
+                                let hint = if draft.api_key_env.is_empty() {
+                                    String::new()
+                                } else {
+                                    fill(t.api_key_hint, &[&draft.api_key_env])
+                                };
+                                ui.add(
+                                    egui::TextEdit::singleline(&mut draft.api_key)
+                                        .password(!self.show_key)
+                                        .hint_text(hint)
+                                        .desired_width(f32::INFINITY),
+                                );
+                                ui.end_row();
+                            });
+                        ui.horizontal(|ui| {
+                            ui.checkbox(&mut self.show_key, t.show_key);
+                            ui.with_layout(
+                                egui::Layout::right_to_left(egui::Align::Center),
+                                |ui| {
+                                    save = ui.button(t.save).clicked();
+                                    cancel = ui.button(t.cancel).clicked();
+                                },
+                            );
+                        });
+                    });
+            });
+        if save {
+            draft.api_key = draft.api_key.trim().to_owned();
+            draft.model = draft.model.trim().to_owned();
+            draft.base_url = draft.base_url.trim().to_owned();
+            self.cfg.llm = draft;
+            match config::save_llm(&self.cfg_path, &self.cfg.llm) {
+                Ok(()) => self.say_local(t.saved, now, false),
+                Err(e) => {
+                    self.say_local(&format!("[sad] {}", fill(t.save_failed, &[&e])), now, true)
+                }
+            }
+        } else if !cancel && !ctx.input(|i| i.key_pressed(Key::Escape)) {
+            self.settings = Some(draft);
+        }
+        Some(resp.response.rect)
+    }
+
     fn context_menu(&mut self, ui: &mut egui::Ui) {
         let ctx = ui.ctx().clone();
         if ui
@@ -753,6 +862,11 @@ impl CompanionApp {
             };
             ctx.send_viewport_cmd(egui::ViewportCommand::WindowLevel(level));
         }
+        if ui.button(self.t().settings).clicked() {
+            self.settings = Some(self.cfg.llm.clone());
+            self.show_key = false;
+            ui.close();
+        }
         if ui.button(self.t().open_config).clicked() {
             let dir = self
                 .cfg_path
@@ -767,10 +881,7 @@ impl CompanionApp {
             RichText::new(format!(
                 "{} · {} · {}",
                 self.avatar.name(),
-                match self.cfg.llm.provider {
-                    config::Provider::Openai => "openai",
-                    config::Provider::Anthropic => "anthropic",
-                },
+                self.cfg.llm.provider.code(),
                 self.cfg.llm.model
             ))
             .small()
@@ -1102,7 +1213,12 @@ impl CompanionApp {
             .unwrap_or(full);
         let anchor = self.avatar.head_top(origin, scale) + vec2(0.0, 18.0);
         let anchor = pos2(anchor.x, anchor.y.max(shown.top() + self.bubble_h + 6.0));
-        if let Some(r) = self.draw_bubble(&ctx, anchor, full.width() - 40.0, now) {
+        if self.settings.is_some() {
+            let pos = pos2(full.left() + 8.0, shown.top().max(full.top()) + 8.0);
+            if let Some(r) = self.draw_settings(&ctx, pos, full.width() - 16.0, now) {
+                interactive.push(r);
+            }
+        } else if let Some(r) = self.draw_bubble(&ctx, anchor, full.width() - 40.0, now) {
             self.bubble_h = r.height();
             interactive.push(r);
         }
@@ -1149,7 +1265,7 @@ impl CompanionApp {
 
         // --- phím tắt ---
         ctx.input(|i| {
-            if !self.chat_open && i.key_pressed(Key::Enter) {
+            if !self.chat_open && self.settings.is_none() && i.key_pressed(Key::Enter) {
                 self.chat_open = true;
                 self.focus_input = true;
             }
@@ -1169,7 +1285,8 @@ impl CompanionApp {
                 interactive.iter().any(|r| r.expand(4.0).contains(p))
                     || self.avatar.hit(p, origin, scale).is_some()
             });
-            let want = !(over_ui || busy_pointer || menu_open);
+            // bảng cài đặt mở: không cho click xuyên (danh sách chọn nhà cung cấp có thể nằm ngoài bảng)
+            let want = !(over_ui || busy_pointer || menu_open || self.settings.is_some());
             if self.passthrough != Some(want) {
                 ctx.send_viewport_cmd(egui::ViewportCommand::MousePassthrough(want));
                 self.passthrough = Some(want);

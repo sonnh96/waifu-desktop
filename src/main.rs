@@ -52,8 +52,18 @@ fn main() -> eframe::Result<()> {
         i += 1;
     }
 
-    let (cfg, cfg_note) = AppConfig::load_or_create(&cfg_path);
+    let (mut cfg, cfg_note) = AppConfig::load_or_create(&cfg_path);
     let (source, char_note) = character::load(&cfg.character, cfg.language);
+    // Nhân vật trong config không còn (đã xoá thư mục): chuyển hẳn config về Uma để chỉ báo một lần.
+    if !character::available()
+        .iter()
+        .any(|(f, _)| *f == cfg.character)
+    {
+        cfg.character = "uma".into();
+        if let Err(e) = config::save_top_level(&cfg_path, "character", "\"uma\"") {
+            log::warn!("không ghi được config.toml: {e}");
+        }
+    }
     log::info!(
         "config: {} · nhân vật: {} {}",
         cfg_path.display(),
